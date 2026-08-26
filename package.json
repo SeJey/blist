@@ -1,0 +1,28 @@
+{
+  "name": "blist",
+  "version": "1.0.0",
+  "description": "",
+  "main": "main.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build:css": "tailwindcss -i ./tailwind-input.css -o ./tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./tailwind-input.css -o ./tailwind.css --watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SeJey/blist.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/SeJey/blist/issues"
+  },
+  "homepage": "https://github.com/SeJey/blist#readme",
+  "devDependencies": {
+    "tailwindcss": "^3.4.19"
+  }
+}
