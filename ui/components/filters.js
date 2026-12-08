@@ -114,6 +114,232 @@ export function getExpandedSeriesFilters(activeSeriesFilters = []) {
   )));
 }
 
+export const MAX_MOVIE_BUDGET = 700000000;
+const MOVIE_BUDGET_SLIDER_STEP = 1000000;
+
+function formatMovieBudget(value) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0
+  }).format(value);
+}
+
+function formatCompactMovieBudget(value) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    notation: 'compact',
+    maximumFractionDigits: 1
+  }).format(value);
+}
+
+function renderMovieBudgetDropdown(dropdown, activeMovieFilters) {
+  if (!dropdown) return;
+
+  const activeBudget = getExpandedMovieFilters(activeMovieFilters).find(filter => filter.type === 'budget');
+  const savedMin = Number(activeBudget?.min ?? 0);
+  const savedMax = Number(activeBudget?.max ?? 100000000);
+  const initialMax = Number.isFinite(savedMax)
+    ? Math.min(Math.max(savedMax, 0), MAX_MOVIE_BUDGET)
+    : 100000000;
+  const initialMin = Number.isFinite(savedMin)
+    ? Math.min(Math.max(savedMin, 0), initialMax)
+    : 0;
+
+  dropdown.innerHTML = `
+    <div class="w-80 max-w-[calc(100vw-2rem)] space-y-4 p-4">
+      <div class="flex items-center justify-between gap-3">
+        <span class="text-sm font-semibold text-white">Budget range</span>
+        <output id="movie-budget-range-value" class="text-sm font-bold text-sky-300 tabular-nums" aria-live="polite">${formatCompactMovieBudget(initialMin)} – ${formatCompactMovieBudget(initialMax)}</output>
+      </div>
+      <div id="movie-budget-range-slider" class="budget-range-slider" role="group" aria-label="Select minimum and maximum movie budget">
+        <div class="budget-range-track"></div>
+        <div id="movie-budget-range-fill" class="budget-range-fill"></div>
+        <input id="movie-budget-min-slider" type="range" min="0" max="${MAX_MOVIE_BUDGET}" step="${MOVIE_BUDGET_SLIDER_STEP}" value="${initialMin}" aria-label="Minimum movie budget" class="budget-range-control budget-range-min">
+        <input id="movie-budget-max-slider" type="range" min="0" max="${MAX_MOVIE_BUDGET}" step="${MOVIE_BUDGET_SLIDER_STEP}" value="${initialMax}" aria-label="Maximum movie budget" class="budget-range-control budget-range-max">
+      </div>
+      <div class="flex justify-between text-xs text-gray-400">
+        <span>$0</span>
+        <span>$700M</span>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label for="movie-budget-min-input" class="mb-1 block text-xs font-medium text-gray-300">Minimum amount</label>
+          <input id="movie-budget-min-input" type="number" min="0" max="${MAX_MOVIE_BUDGET}" step="1" value="${initialMin}" inputmode="numeric" aria-label="Minimum movie budget amount" class="w-full rounded-md border border-gray-600 bg-gray-900 px-2 py-2 text-sm text-white focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/40">
+        </div>
+        <div>
+          <label for="movie-budget-max-input" class="mb-1 block text-xs font-medium text-gray-300">Maximum amount</label>
+          <input id="movie-budget-max-input" type="number" min="0" max="${MAX_MOVIE_BUDGET}" step="1" value="${initialMax}" inputmode="numeric" aria-label="Maximum movie budget amount" class="w-full rounded-md border border-gray-600 bg-gray-900 px-2 py-2 text-sm text-white focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/40">
+        </div>
+      </div>
+      <div>
+        <label for="movie-budget-unreported-only" class="flex cursor-pointer items-center gap-2 text-sm font-medium text-white">
+          <input id="movie-budget-unreported-only" type="checkbox" ${activeBudget?.mode === 'unreported-only' ? 'checked' : ''} class="accent-sky-400">
+          <span>Budget not reported</span>
+        </label>
+        <p class="ml-6 mt-1 text-xs text-gray-400">Show only movies with no reported budget.</p>
+      </div>
+      <div>
+        <label for="movie-budget-exclude-unreported" class="flex cursor-pointer items-center gap-2 text-sm font-medium text-white">
+          <input id="movie-budget-exclude-unreported" type="checkbox" ${activeBudget?.mode === 'exclude-unreported' ? 'checked' : ''} class="accent-sky-400">
+          <span>Exclude movies with no reported budget</span>
+        </label>
+      </div>
+      <p id="movie-budget-range-error" class="hidden text-sm text-red-300" role="status" aria-live="polite"></p>
+      <button id="movie-budget-apply-btn" type="button" class="w-full rounded-md bg-sky-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:ring-offset-2 focus:ring-offset-gray-800">Apply budget range</button>
+    </div>
+  `;
+
+  const minSlider = dropdown.querySelector('#movie-budget-min-slider');
+  const maxSlider = dropdown.querySelector('#movie-budget-max-slider');
+  const minInput = dropdown.querySelector('#movie-budget-min-input');
+  const maxInput = dropdown.querySelector('#movie-budget-max-input');
+  const unreportedOnlyCheckbox = dropdown.querySelector('#movie-budget-unreported-only');
+  const excludeUnreportedCheckbox = dropdown.querySelector('#movie-budget-exclude-unreported');
+  const rangeValue = dropdown.querySelector('#movie-budget-range-value');
+  const rangeFill = dropdown.querySelector('#movie-budget-range-fill');
+  const rangeSlider = dropdown.querySelector('#movie-budget-range-slider');
+  const errorMessage = dropdown.querySelector('#movie-budget-range-error');
+  const applyButton = dropdown.querySelector('#movie-budget-apply-btn');
+
+  const syncBudgetControls = (min, max) => {
+    minSlider.value = String(Math.min(Math.round(min / MOVIE_BUDGET_SLIDER_STEP) * MOVIE_BUDGET_SLIDER_STEP, max));
+    maxSlider.value = String(Math.max(Math.round(max / MOVIE_BUDGET_SLIDER_STEP) * MOVIE_BUDGET_SLIDER_STEP, min));
+    rangeValue.textContent = `${formatCompactMovieBudget(min)} – ${formatCompactMovieBudget(max)}`;
+    minSlider.setAttribute('aria-valuetext', formatMovieBudget(min));
+    maxSlider.setAttribute('aria-valuetext', formatMovieBudget(max));
+    const sliderMin = Number(minSlider.value);
+    const sliderMax = Number(maxSlider.value);
+    rangeFill.style.left = `${sliderMin / MAX_MOVIE_BUDGET * 100}%`;
+    rangeFill.style.width = `${(sliderMax - sliderMin) / MAX_MOVIE_BUDGET * 100}%`;
+  };
+
+  const validateBudgetInputs = () => {
+    if (unreportedOnlyCheckbox.checked) {
+      errorMessage.textContent = '';
+      errorMessage.classList.add('hidden');
+      applyButton.disabled = false;
+      return true;
+    }
+
+    const minValue = minInput.value;
+    const maxValue = maxInput.value;
+    const min = Number(minValue);
+    const max = Number(maxValue);
+    const validAmounts = minValue !== '' && maxValue !== ''
+      && Number.isSafeInteger(min) && Number.isSafeInteger(max)
+      && min >= 0 && max <= MAX_MOVIE_BUDGET;
+
+    if (!validAmounts || min > max) {
+      errorMessage.textContent = !validAmounts
+        ? 'Enter amounts between $0 and $700,000,000.'
+        : 'Minimum budget must not exceed maximum budget.';
+      errorMessage.classList.remove('hidden');
+      applyButton.disabled = true;
+      return false;
+    }
+
+    errorMessage.textContent = '';
+    errorMessage.classList.add('hidden');
+    applyButton.disabled = false;
+    syncBudgetControls(min, max);
+    return true;
+  };
+
+  const updateBudgetMode = () => {
+    const disabled = unreportedOnlyCheckbox.checked;
+    [minSlider, maxSlider, minInput, maxInput].forEach(control => {
+      control.disabled = disabled;
+    });
+    applyButton.textContent = disabled
+      ? 'Show movies with unreported budget'
+      : excludeUnreportedCheckbox.checked
+        ? 'Exclude movies with unreported budget'
+        : 'Apply budget range';
+    validateBudgetInputs();
+  };
+
+  minSlider.addEventListener('input', () => {
+    minInput.value = minSlider.value;
+    if (Number(minInput.value) > Number(maxInput.value)) {
+      maxInput.value = minInput.value;
+      maxSlider.value = minSlider.value;
+    }
+    validateBudgetInputs();
+  });
+  maxSlider.addEventListener('input', () => {
+    maxInput.value = maxSlider.value;
+    if (Number(maxInput.value) < Number(minInput.value)) {
+      minInput.value = maxInput.value;
+      minSlider.value = maxSlider.value;
+    }
+    validateBudgetInputs();
+  });
+  rangeSlider.addEventListener('pointerdown', (event) => {
+    if (event.target !== rangeSlider) return;
+
+    const bounds = rangeSlider.getBoundingClientRect();
+    const position = Math.min(Math.max((event.clientX - bounds.left) / bounds.width, 0), 1);
+    const amount = Math.round(position * MAX_MOVIE_BUDGET / MOVIE_BUDGET_SLIDER_STEP) * MOVIE_BUDGET_SLIDER_STEP;
+    const nearestSlider = Math.abs(amount - Number(minSlider.value)) <= Math.abs(amount - Number(maxSlider.value))
+      ? minSlider
+      : maxSlider;
+    nearestSlider.value = String(amount);
+    nearestSlider.focus();
+    nearestSlider.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  minSlider.addEventListener('focus', () => {
+    minSlider.style.zIndex = '4';
+    maxSlider.style.zIndex = '3';
+  });
+  maxSlider.addEventListener('focus', () => {
+    maxSlider.style.zIndex = '4';
+    minSlider.style.zIndex = '3';
+  });
+  minInput.addEventListener('input', validateBudgetInputs);
+  maxInput.addEventListener('input', validateBudgetInputs);
+  unreportedOnlyCheckbox.addEventListener('change', () => {
+    if (unreportedOnlyCheckbox.checked) excludeUnreportedCheckbox.checked = false;
+    updateBudgetMode();
+  });
+  excludeUnreportedCheckbox.addEventListener('change', () => {
+    if (excludeUnreportedCheckbox.checked) unreportedOnlyCheckbox.checked = false;
+    updateBudgetMode();
+  });
+  applyButton.addEventListener('click', () => {
+    if (!validateBudgetInputs()) return;
+
+    const unreportedOnly = unreportedOnlyCheckbox.checked;
+    const excludeUnreported = excludeUnreportedCheckbox.checked;
+    const mode = unreportedOnly ? 'unreported-only' : excludeUnreported ? 'exclude-unreported' : 'range';
+    const enteredMin = Number(minInput.value);
+    const enteredMax = Number(maxInput.value);
+    const hasValidRange = Number.isSafeInteger(enteredMin) && Number.isSafeInteger(enteredMax)
+      && enteredMin >= 0 && enteredMin <= enteredMax && enteredMax <= MAX_MOVIE_BUDGET;
+    const min = hasValidRange ? enteredMin : initialMin;
+    const max = hasValidRange ? enteredMax : initialMax;
+    const minName = formatMovieBudget(min);
+    const maxName = formatMovieBudget(max);
+    document.dispatchEvent(new CustomEvent('applyMovieFilter', {
+      detail: {
+        type: 'budget',
+        id: 'budget-range',
+        name: unreportedOnly
+          ? 'Budget not reported'
+          : `Budget ${minName}–${maxName}${excludeUnreported ? ' (reported only)' : ''}`,
+        min,
+        max,
+        mode
+      }
+    }));
+    dropdown.classList.add('hidden');
+  });
+
+  syncBudgetControls(initialMin, initialMax);
+  updateBudgetMode();
+}
+
 function renderTagChips(container, tags, activeFilters, activeType, eventName) {
   if (!container) return;
   container.innerHTML = tags.map(tag => {
@@ -242,9 +468,10 @@ function bindMovieTagDropdownHandlers(movieKeywordsDropdown, activeMovieFilters)
   });
 }
 
-export async function populateMovieDropdowns(activeMovieFilters, movieGenreDropdown, movieKeywordsDropdown, movieRatingDropdown) {
+export async function populateMovieDropdowns(activeMovieFilters, movieGenreDropdown, movieKeywordsDropdown, movieRatingDropdown, movieBudgetDropdown = document.getElementById('movie-budget-dropdown')) {
   try {
     const expandedMovieFilters = getExpandedMovieFilters(activeMovieFilters);
+    renderMovieBudgetDropdown(movieBudgetDropdown, activeMovieFilters);
 
     // Fetch genres if not cached
     if (genresList.length === 0) {
@@ -289,7 +516,7 @@ export async function populateMovieDropdowns(activeMovieFilters, movieGenreDropd
       `;
       }).join('');
     }
-    
+
     // Add click handlers
     document.querySelectorAll('#movie-genre-dropdown .dropdown-option, #movie-rating-dropdown .dropdown-option').forEach(option => {
       option.addEventListener('click', () => {
@@ -417,10 +644,11 @@ export function renderMovieFilterBadges(activeMovieFilters, movieFilterBadges, m
   });
 }
 
-export function closeAllMovieDropdowns(movieGenreDropdown, movieKeywordsDropdown, movieRatingDropdown) {
+export function closeAllMovieDropdowns(movieGenreDropdown, movieKeywordsDropdown, movieRatingDropdown, movieBudgetDropdown) {
   if (movieGenreDropdown) movieGenreDropdown.classList.add('hidden');
   if (movieKeywordsDropdown) movieKeywordsDropdown.classList.add('hidden');
   if (movieRatingDropdown) movieRatingDropdown.classList.add('hidden');
+  if (movieBudgetDropdown) movieBudgetDropdown.classList.add('hidden');
 }
 
 export function renderSeriesFilterBadges(activeSeriesFilters, seriesFilterBadges, seriesActiveFilters) {

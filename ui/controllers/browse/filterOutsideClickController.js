@@ -7,6 +7,7 @@ export function setupBrowseFilterOutsideClickHandler({
   movieGenreDropdown,
   movieKeywordsDropdown,
   movieRatingDropdown,
+  movieBudgetDropdown,
   seriesGenreDropdown,
   seriesStatusDropdown
 }) {
@@ -23,7 +24,7 @@ export function setupBrowseFilterOutsideClickHandler({
     });
 
     if (!clickedInside) {
-      closeAllMovieDropdowns(movieGenreDropdown, movieKeywordsDropdown, movieRatingDropdown);
+      closeAllMovieDropdowns(movieGenreDropdown, movieKeywordsDropdown, movieRatingDropdown, movieBudgetDropdown);
       closeAllSeriesDropdowns(seriesGenreDropdown, seriesStatusDropdown);
     }
   });

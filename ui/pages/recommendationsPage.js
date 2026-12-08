@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Recommendations and Playlists Page Logic
  * Handles loading recommendations, playlists, and genre grid
  */
@@ -8,55 +8,61 @@ import { fetchTMDb } from '../../api/tmdb.js';
 // import { searchTVSeries } from '../../api/tvdb.js';
 import { subscribeToUserPlaylists, deletePlaylist, addMovieToPlaylist, removeMovieFromPlaylist } from '../../storage.js';
 import { normalizeMediaItem } from '../../utils/mediaData.js';
-import { getGenreScores, scoreMovie } from '../../utils/recommendations.js';
+import { buildTasteProfile, getMediaKey, getUserSignal, rankCandidates, scoreCandidate } from '../../utils/recommendations.js';
 import { escapeHtml } from '../../utils/helpers.js';
 import { renderMovieGrid, showNotification } from '../ui.js';
 
 let playlistsUnsubscribe = null;
 let latestPlaylists = [];
 let activePlaylistId = null;
+const recommendationMetadataCache = new Map();
+const METADATA_CACHE_TTL = 30 * 60 * 1000;
+const METADATA_ERROR_CACHE_TTL = 60 * 1000;
 
 export async function loadRecommendationsPage(userMovieList, myListPageMovies, elements, currentUser, APP_ID) {
-  const { userPlaylistsSection, aiRecommendationsContainer, aiRecommendationsGrid, recommendationsEmptyState } = elements;
-  
+  const { userPlaylistsSection, recommendationsSection, aiRecommendationsContainer, aiRecommendationsGrid, notForYouGrid, recommendationsEmptyState } = elements;
+
   // Load genre grid
   await loadGenreGrid(elements);
-  
+
   // Show/hide sections based on auth
   if (currentUser) {
     if (userPlaylistsSection) userPlaylistsSection.classList.remove('hidden');
+    if (recommendationsSection) recommendationsSection.classList.remove('hidden');
     if (aiRecommendationsContainer) aiRecommendationsContainer.classList.remove('hidden');
     await loadUserPlaylists(APP_ID, currentUser.uid, elements, userMovieList);
   } else {
     if (userPlaylistsSection) userPlaylistsSection.classList.add('hidden');
+    if (recommendationsSection) recommendationsSection.classList.add('hidden');
     if (aiRecommendationsContainer) aiRecommendationsContainer.classList.add('hidden');
   }
-  
+
   // Initialize recommendations grid (empty initially)
   if (aiRecommendationsGrid) {
     aiRecommendationsGrid.innerHTML = '';
   }
+  if (notForYouGrid) notForYouGrid.innerHTML = '';
   if (recommendationsEmptyState) {
     recommendationsEmptyState.classList.remove('hidden');
   }
 }
 export async function loadGenreGrid(elements) {
   const { genreGrid, loader } = elements;
-  
+
   if (!genreGrid) return;
-  
+
   if (loader) loader.classList.remove('hidden');
-  
+
   try {
     const genresData = await fetchTMDb('/genre/movie/list');
     const genres = genresData.genres || [];
-    
+
     genreGrid.innerHTML = genres.map(genre => `
       <div class="genre-card bg-gradient-to-br from-gray-800 to-gray-900 p-6 rounded-lg cursor-pointer hover:shadow-lg hover:shadow-blue-500/50 transition-all border border-gray-700 hover:border-blue-500" data-genre-id="${genre.id}" data-genre-name="${genre.name}">
         <h3 class="text-lg font-bold text-white text-center">${genre.name}</h3>
       </div>
     `).join('');
-    
+
     genreGrid.querySelectorAll('.genre-card').forEach(card => {
       card.addEventListener('click', () => {
         const genreId = card.dataset.genreId;
@@ -74,13 +80,13 @@ export async function loadGenreGrid(elements) {
 }
 export async function loadUserPlaylists(APP_ID, userId, elements, userMovieList = new Map()) {
   const { userPlaylistsGrid, playlistsGrid } = elements;
-  
+
   if (!userPlaylistsGrid && !playlistsGrid) return;
-  
+
   if (playlistsUnsubscribe) {
     playlistsUnsubscribe();
   }
-  
+
   playlistsUnsubscribe = subscribeToUserPlaylists(APP_ID, userId, (playlists) => {
     latestPlaylists = playlists;
     renderUserPlaylistsCards(playlists, userPlaylistsGrid, elements.userPlaylistsEmpty, { APP_ID, userId, elements, userMovieList });
@@ -90,13 +96,13 @@ export async function loadUserPlaylists(APP_ID, userId, elements, userMovieList 
       renderUserPlaylistsCards(playlists, playlistsGrid, elements.playlistsEmpty, { APP_ID, userId, elements, userMovieList });
     }
   });
-  
+
   return playlistsUnsubscribe;
 }
 
 function renderUserPlaylistsCards(playlists, userPlaylistsGrid, emptyState, context = {}) {
   if (!userPlaylistsGrid) return;
-  
+
   if (playlists.length === 0) {
     userPlaylistsGrid.innerHTML = '';
     emptyState?.classList.remove('hidden');
@@ -104,7 +110,7 @@ function renderUserPlaylistsCards(playlists, userPlaylistsGrid, emptyState, cont
   }
 
   emptyState?.classList.add('hidden');
-  
+
   userPlaylistsGrid.innerHTML = playlists.map(playlist => `
     <div class="playlist-card bg-gray-800 p-4 rounded-lg border border-gray-700 hover:border-purple-500 transition-all cursor-pointer" data-playlist-id="${escapeHtml(playlist.id)}">
       <div class="flex items-start justify-between mb-2">
@@ -122,7 +128,7 @@ function renderUserPlaylistsCards(playlists, userPlaylistsGrid, emptyState, cont
       </div>
     </div>
   `).join('');
-  
+
   // Add event listeners
   userPlaylistsGrid.querySelectorAll('.playlist-card').forEach(card => {
     card.addEventListener('click', (e) => {
@@ -458,58 +464,127 @@ function openPlaylistView(playlistId, context = {}) {
   });
 }
 
+function normalizeTmdbResult(item, type) {
+  return normalizeMediaItem(item, type === 'tv' ? 'series' : 'movie');
+}
+
+function tmdbDescriptor(item = {}, fallbackId = '') {
+  const storedId = String(item.dbId || fallbackId || '');
+  if (storedId.startsWith('tvdb_') && !item.tmdb_id && !item.tmdbId) return null;
+  const type = item.media_type === 'tv' || item.type === 'series' || storedId.startsWith('tmdb_tv_') ? 'tv' : 'movie';
+  const raw = item.tmdb_id || item.tmdbId || (storedId.startsWith('tvdb_') ? '' : item.id || item.dbId || fallbackId);
+  const match = String(raw || '').match(/(\d+)$/);
+  return match ? { type, id: match[1] } : null;
+}
+
+async function mapWithConcurrency(items, concurrency, mapper) {
+  const results = [];
+  for (let index = 0; index < items.length; index += concurrency) {
+    const batch = items.slice(index, index + concurrency);
+    results.push(...await Promise.all(batch.map(mapper)));
+  }
+  return results;
+}
+
+async function fetchMediaDetails(item, fallbackId = '', includeCandidates = false) {
+  const descriptor = tmdbDescriptor(item, fallbackId);
+  if (!descriptor) return null;
+  const cacheKey = `${descriptor.type}:${descriptor.id}:${includeCandidates ? 'seeds' : 'candidate'}`;
+  const cached = recommendationMetadataCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const append = includeCandidates ? 'credits,keywords,recommendations,similar' : 'credits,keywords';
+  const data = await fetchTMDb(`/${descriptor.type}/${descriptor.id}`, `append_to_response=${append}`).catch(error => {
+    console.warn('Recommendation metadata unavailable:', error);
+    return null;
+  });
+  const value = data ? normalizeTmdbResult(data, descriptor.type) : null;
+  recommendationMetadataCache.set(cacheKey, {
+    value,
+    expiresAt: Date.now() + (value ? METADATA_CACHE_TTL : METADATA_ERROR_CACHE_TTL)
+  });
+  return value;
+}
+
+function renderRankedGrid(container, rankedItems, explanationField) {
+  if (!container) return;
+  renderMovieGrid(container, rankedItems.map(item => item.candidate), { backPage: 'recommendations' });
+  [...container.querySelectorAll('.movie-card')].forEach((card, index) => {
+    const reason = rankedItems[index]?.[explanationField];
+    if (!reason) return;
+    const copy = card.querySelector('.media-card-copy');
+    copy?.insertAdjacentHTML('beforeend', `<p class="mt-2 text-xs leading-5 text-gray-400">${escapeHtml(reason)}</p>`);
+  });
+}
+
 export async function generateAlgorithmRecommendations(myListPageMovies, userMovieList, elements, availableMoviesForRecommendation = []) {
-  const { aiRecommendationsGrid, recommendationsEmptyState, aiRecommendationsBtn, loader } = elements;
-  
-  const watchedMovies = myListPageMovies.filter(movie => 
-    userMovieList.get(movie.dbId || String(movie.id))?.status === 'watched'
-  );
-  
-  if (watchedMovies.length < 3) {
-    showNotification('Add at least 3 movies to your "Watched" list for better recommendations.', false);
+  const { aiRecommendationsGrid, notForYouGrid, recommendationsEmptyState, aiRecommendationsBtn } = elements;
+  const savedItems = Array.from(userMovieList.entries()).map(([id, entry]) => {
+    const media = myListPageMovies.find(item => String(item.dbId || item.id) === String(id)) || { ...entry, dbId: id, id };
+    return { id, entry, media };
+  });
+  const usefulItems = savedItems.filter(item => {
+    const signal = getUserSignal(item.entry);
+    return signal.positive > 0 || signal.negative > 0;
+  });
+  if (!usefulItems.length) {
+    showNotification('Rate or finish at least one title to personalize your recommendations.', false);
     return;
   }
-  
+
   if (aiRecommendationsBtn) {
     aiRecommendationsBtn.disabled = true;
     aiRecommendationsBtn.textContent = '🔄 Generating...';
   }
-  
+
   try {
-    // Load available movies from cache or fetch
-    let availableMovies = [...availableMoviesForRecommendation];
-    if (availableMovies.length === 0) {
-      const trendingMoviesWeek = await fetchTMDb('/trending/movie/week').catch(() => ({ results: [] }));
-      const trendingMoviesDay = await fetchTMDb('/trending/movie/day').catch(() => ({ results: [] }));
-      
-      const weekMovies = (trendingMoviesWeek.results || []).map(movie => normalizeMediaItem(movie, 'movie'));
-      const dayMovies = (trendingMoviesDay.results || []).map(movie => normalizeMediaItem(movie, 'movie'));
-      
-      availableMovies = [...weekMovies, ...dayMovies];
-    }
-    
-    // Get genre scores and score all movies
-    const genreScores = getGenreScores(watchedMovies);
-    const watchedIds = new Set(watchedMovies.map(m => m.dbId || m.id));
-    
-    const movieScores = availableMovies.map(movie => ({
-      movie,
-      score: scoreMovie(movie, genreScores, watchedIds)
-    })).filter(item => item.score > 0);
-    
-    // Get top 6 recommendations
-    const topRecommendations = movieScores
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 6)
-      .map(item => item.movie);
-    
-    if (topRecommendations.length === 0) {
+    // Enrich only the eight most informative titles, keeping TMDb requests bounded.
+    const seeds = usefulItems.sort((a, b) => {
+      const aSignal = getUserSignal(a.entry);
+      const bSignal = getUserSignal(b.entry);
+      return (bSignal.positive + bSignal.negative) - (aSignal.positive + aSignal.negative);
+    }).slice(0, 8);
+    const enrichedSeeds = (await mapWithConcurrency(seeds, 4, async seed => {
+      const details = await fetchMediaDetails(seed.media, seed.id, true);
+      return details ? { media: details, entry: seed.entry } : { media: seed.media, entry: seed.entry };
+    })).filter(item => item.media);
+    const profile = buildTasteProfile(enrichedSeeds);
+
+    const seedCandidates = enrichedSeeds.flatMap(({ media }) => {
+      const type = media.media_type === 'tv' ? 'tv' : 'movie';
+      return [...(media.recommendations?.results || []), ...(media.similar?.results || [])]
+        .map(item => normalizeTmdbResult(item, type));
+    });
+    const [trendingMovies, trendingTv] = await Promise.all([
+      fetchTMDb('/trending/movie/week').catch(() => ({ results: [] })),
+      fetchTMDb('/trending/tv/week').catch(() => ({ results: [] }))
+    ]);
+    const broadCandidates = [
+      ...seedCandidates,
+      ...availableMoviesForRecommendation,
+      ...(trendingMovies.results || []).map(item => normalizeTmdbResult(item, 'movie')),
+      ...(trendingTv.results || []).map(item => normalizeTmdbResult(item, 'tv'))
+    ];
+    const existingKeys = new Set(savedItems.map(item => getMediaKey(item.media, item.id)));
+    const uniqueCandidates = [...new Map(broadCandidates.map(item => [getMediaKey(item), item])).values()]
+      .filter(item => !existingKeys.has(getMediaKey(item)));
+    // Coarse-score first, then spend metadata calls only on the strongest 24 possibilities.
+    const shortlist = uniqueCandidates.map(candidate => scoreCandidate(candidate, profile))
+      .sort((a, b) => Math.max(b.positiveScore, b.negativeScore) - Math.max(a.positiveScore, a.negativeScore))
+      .slice(0, 24)
+      .map(item => item.candidate);
+    const enrichedCandidates = (await mapWithConcurrency(shortlist, 6, candidate => fetchMediaDetails(candidate)))
+      .filter(Boolean);
+    const ranked = rankCandidates(enrichedCandidates, profile, existingKeys, 8);
+
+    if (ranked.forYou.length === 0 && ranked.notForYou.length === 0) {
       showNotification('No new recommendations available. Try adding more movies!');
       if (recommendationsEmptyState) recommendationsEmptyState.classList.remove('hidden');
       if (aiRecommendationsGrid) aiRecommendationsGrid.innerHTML = '';
+      if (notForYouGrid) notForYouGrid.innerHTML = '';
     } else {
       if (recommendationsEmptyState) recommendationsEmptyState.classList.add('hidden');
-      renderMovieGrid(aiRecommendationsGrid, topRecommendations);
+      renderRankedGrid(aiRecommendationsGrid, ranked.forYou, 'positiveExplanation');
+      renderRankedGrid(notForYouGrid, ranked.notForYou, 'negativeExplanation');
     }
   } catch (e) {
     console.error('Recommendation algorithm error:', e);

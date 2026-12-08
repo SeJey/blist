@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Wires top navigation and browse dropdown interactions.
  */
 export function setupTopNavAndBrowseHandlers({
@@ -8,11 +8,13 @@ export function setupTopNavAndBrowseHandlers({
   onForumClick,
   onBrowseMoviesClick,
   onBrowseSeriesClick,
+  onDiscoverClick,
   onBrowseActorsClick,
   onBrowseDirectorsClick
 }) {
   const {
     navHome,
+    navDiscover,
     navMyList,
     navForum,
     browseDropdown,
@@ -28,6 +30,7 @@ export function setupTopNavAndBrowseHandlers({
       onHomeClick?.();
     });
   }
+  navDiscover?.addEventListener('click', (e) => { e.preventDefault(); onDiscoverClick?.(); });
 
   if (navMyList) {
     navMyList.addEventListener('click', (e) => {

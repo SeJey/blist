@@ -1,4 +1,4 @@
-export function getDomElements(root = document) {
+﻿export function getDomElements(root = document) {
   const byId = (id) => root.getElementById(id);
 
   return {
@@ -16,6 +16,7 @@ export function getDomElements(root = document) {
       myList: byId('my-list-page'),
       browseMovies: byId('browse-movies-page'),
       browseSeries: byId('browse-series-page'),
+      discover: byId('discover-page'),
       playlists: byId('playlists-page'),
       forum: byId('forum-page'),
       recommendations: byId('recommendations-page'),
@@ -83,6 +84,7 @@ export function getDomElements(root = document) {
       keywordsDropdown: byId('movie-keywords-dropdown'),
       ratingFilterBtn: byId('movie-rating-filter-btn'),
       ratingDropdown: byId('movie-rating-dropdown'),
+      budgetFilterBtn: byId('movie-budget-filter-btn'), budgetDropdown: byId('movie-budget-dropdown'),
       activeFilters: byId('movie-active-filters'),
       filterBadges: byId('movie-filter-badges'),
       clearAllBtn: byId('movie-clear-all-btn'),
@@ -91,6 +93,7 @@ export function getDomElements(root = document) {
       recommendationsBtn: byId('movie-recommendations-btn'),
       recommendationsSection: byId('movie-recommendations-section')
     },
+    discover: { filmsTab: byId('discover-films-tab'), seriesTab: byId('discover-series-tab'), sort: byId('discover-sort'), genre: byId('discover-genre'), rating: byId('discover-rating'), year: byId('discover-year'), runtime: byId('discover-runtime'), language: byId('discover-language'), hideListed: byId('discover-hide-listed'), apply: byId('discover-apply'), sections: byId('discover-sections') },
     browseSeries: {
       searchForm: byId('series-browse-search-form'),
       searchInput: byId('series-browse-search-input'),
@@ -192,9 +195,11 @@ export function getPageElements(elements) {
     myListSearchInput: elements.myList.searchInput,
     myListSortRatingBtn: elements.myList.sortRatingBtn,
     movieBrowseGrid: elements.browseMovies.grid,
+    discoverFilmsTab: elements.discover.filmsTab, discoverSeriesTab: elements.discover.seriesTab, discoverSort: elements.discover.sort, discoverGenre: elements.discover.genre, discoverRating: elements.discover.rating, discoverYear: elements.discover.year, discoverRuntime: elements.discover.runtime, discoverLanguage: elements.discover.language, discoverHideListed: elements.discover.hideListed, discoverApply: elements.discover.apply, discoverSections: elements.discover.sections,
     movieGenreDropdown: elements.browseMovies.genreDropdown,
     movieKeywordsDropdown: elements.browseMovies.keywordsDropdown,
     movieRatingDropdown: elements.browseMovies.ratingDropdown,
+    movieBudgetDropdown: elements.browseMovies.budgetDropdown,
     movieBrowseResultsTitle: elements.browseMovies.resultsTitle,
     movieRecommendationsSection: elements.browseMovies.recommendationsSection,
     seriesBrowseGrid: elements.browseSeries.grid,

@@ -1,4 +1,4 @@
-export function createRouter({
+﻿export function createRouter({
   state,
   elements,
   getPageElements,
@@ -12,7 +12,7 @@ export function createRouter({
     const allPages = Object.values(elements.pages).filter(Boolean);
 
     allPages.forEach((el) => el.classList.add('hidden'));
-    [elements.nav.home, elements.nav.myList, elements.nav.browse, elements.nav.movies, elements.nav.series, elements.nav.forum].forEach((link) => {
+    [elements.nav.home, elements.nav.myList, elements.nav.browse, elements.nav.movies, elements.nav.series, elements.nav.forum, document.getElementById('nav-discover')].forEach((link) => {
       link?.classList.remove('active');
     });
 
@@ -29,6 +29,7 @@ export function createRouter({
       'my-list': elements.pages.myList,
       'browse-movies': elements.pages.browseMovies,
       'browse-series': elements.pages.browseSeries,
+      discover: elements.pages.discover,
       playlists: elements.pages.playlists,
       forum: elements.pages.forum,
       recommendations: elements.pages.recommendations,
@@ -57,6 +58,7 @@ export function createRouter({
     if (page === 'my-list') elements.nav.myList?.classList.add('active');
     if (page === 'browse-movies') (elements.nav.movies || elements.nav.browse)?.classList.add('active');
     if (page === 'browse-series') (elements.nav.series || elements.nav.browse)?.classList.add('active');
+    if (page === 'discover') document.getElementById('nav-discover')?.classList.add('active');
     if (page === 'forum') elements.nav.forum?.classList.add('active');
   }
 

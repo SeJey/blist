@@ -210,6 +210,11 @@ export function openMovieModal(movie, credits, options = {}) {
     const seasonSelect = modalContent.querySelector('#modal-season-select');
     const episodesInput = modalContent.querySelector('#modal-episodes-input');
     const episodesTotal = modalContent.querySelector('#modal-episodes-total');
+    const redirectToSignup = () => {
+        closeMovieModal();
+        options.switchPage?.('auth');
+        requestAnimationFrame(() => document.getElementById('show-signup-btn')?.click());
+    };
 
     viewFullPageBtn?.addEventListener('click', () => {
         const backPage = options.backPage || 'home';
@@ -221,11 +226,18 @@ export function openMovieModal(movie, credits, options = {}) {
 
     // Status dropdown handler
     if (statusSelect && options.localUpdateMovieStatus) {
+        let savedStatus = statusSelect.value;
         statusSelect.addEventListener('change', async (e) => {
             const newStatus = e.target.value;
             if (newStatus) {
+                if (!options.currentUser) {
+                    statusSelect.value = savedStatus;
+                    redirectToSignup();
+                    return;
+                }
                 try {
                     await options.localUpdateMovieStatus(mediaId, movie, newStatus);
+                    savedStatus = newStatus;
                     // Update button text
                     if (addToListBtn) {
                         addToListBtn.textContent = 'Remove from list';
@@ -325,6 +337,11 @@ export function openMovieModal(movie, credits, options = {}) {
     // Add to list button handler
     if (addToListBtn && options.localUpdateMovieStatus && options.localRemoveMovie) {
         addToListBtn.addEventListener('click', async (e) => {
+            if (!options.currentUser) {
+                e.preventDefault();
+                redirectToSignup();
+                return;
+            }
             const currentStatusValue = statusSelect ? statusSelect.value : '';
             const currentRatingValue = ratingInput ? ratingInput.value : '';
             const hasStatus = currentStatusValue || currentRatingValue;
@@ -473,6 +490,10 @@ export function showMoviePage(movie, credits, options = {}) {
     const reviewRating = moviePage.querySelector('#movie-review-rating');
     const reviewsList = moviePage.querySelector('#movie-reviews-list');
     const reviewCount = moviePage.querySelector('#movie-review-count');
+    const redirectToSignup = () => {
+        options.switchPage?.('auth');
+        requestAnimationFrame(() => document.getElementById('show-signup-btn')?.click());
+    };
 
     if (typeof options.subscribeToMovieReviews === 'function' && reviewsList) {
         moviePageReviewsUnsubscribe = options.subscribeToMovieReviews(mediaId, (reviews = []) => {
@@ -508,11 +529,18 @@ export function showMoviePage(movie, credits, options = {}) {
     }
 
     if (statusSelect && options.localUpdateMovieStatus) {
+        let savedStatus = statusSelect.value;
         statusSelect.addEventListener('change', async (e) => {
             const newStatus = e.target.value;
             if (!newStatus) return;
+            if (!options.currentUser) {
+                statusSelect.value = savedStatus;
+                redirectToSignup();
+                return;
+            }
             try {
                 await options.localUpdateMovieStatus(mediaId, movie, newStatus);
+                savedStatus = newStatus;
                 if (addToListBtn) addToListBtn.textContent = 'Remove from list';
             } catch (err) {
                 console.error('Status update failed:', err);
@@ -543,6 +571,10 @@ export function showMoviePage(movie, credits, options = {}) {
 
     if (addToListBtn && options.localUpdateMovieStatus && options.localRemoveMovie) {
         addToListBtn.addEventListener('click', async () => {
+            if (!options.currentUser) {
+                redirectToSignup();
+                return;
+            }
             const hasStatus = statusSelect?.value || ratingInput?.value;
             try {
                 if (hasStatus) {
@@ -617,10 +649,13 @@ export function showMoviePage(movie, credits, options = {}) {
 
 export function renderMovieListView(container, movies, userMovieList = new Map(), options = {}) {
     if (!container) return;
+    const emptyState = document.getElementById('my-list-empty-state');
     if (!movies || movies.length === 0) {
         container.innerHTML = `<div class="col-span-full text-center text-gray-400 py-8">No movies found.</div>`;
+        if (emptyState) emptyState.classList.toggle('hidden', userMovieList.size > 0);
         return;
     }
+    if (emptyState) emptyState.classList.add('hidden');
     
     const sortMode = options.sortMode || 'added';
 
@@ -672,15 +707,12 @@ export function renderMovieListView(container, movies, userMovieList = new Map()
             openMoviePage();
         });
         title.addEventListener('mouseenter', () => {
-            titleHoverTimer = setTimeout(openMoviePage, 300);
-        });
-        title.addEventListener('mouseleave', () => {
             if (titleHoverTimer) clearTimeout(titleHoverTimer);
         });
     });
 
     container.querySelectorAll('.movie-list-poster').forEach(poster => {
-        poster.addEventListener('mouseenter', () => {
+        poster.addEventListener('click', () => {
             const movieId = poster.dataset.movieId;
             document.dispatchEvent(new CustomEvent('movieCardClick', { detail: { movieId } }));
         });

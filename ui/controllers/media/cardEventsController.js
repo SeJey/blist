@@ -121,8 +121,11 @@ export function setupMediaCardEventHandlers({
       const movieInfo = getUserMovieList().get(media.dbId || String(mediaId)) || getUserMovieList().get(String(mediaId)) || {};
       openMovieModal(media, credits, {
         movieInfo,
+        currentUser: getCurrentUser(),
         backPage: e.detail?.backPage || 'home',
         settings,
+        showNotification,
+        switchPage,
         localUpdateMovieStatus,
         localUpdateUserRating,
         localUpdateWatchTime,
@@ -161,6 +164,7 @@ export function setupMediaCardEventHandlers({
         upsertMovieReview,
         updateFollowUserButtonsState,
         showNotification,
+        switchPage,
         settings,
         backPage: e.detail?.backPage || 'home',
         backScrollY,

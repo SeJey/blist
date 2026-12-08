@@ -351,7 +351,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 .site-nav-row {
-    height: 4.15rem;
+    height: 3.75rem;
     display: flex;
     align-items: center;
     gap: 2rem;
@@ -471,8 +471,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .featured-hero {
     position: relative;
-    min-height: clamp(31rem, 63vw, 44rem);
-    margin: 0 calc(50% - 50vw) 4.25rem;
+    min-height: clamp(25rem, 39vw, 32rem);
+    margin: 0 calc(50% - 50vw) 2rem;
     overflow: hidden;
     isolation: isolate;
     background: var(--surface);
@@ -481,7 +481,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .featured-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 26%; z-index: -3; opacity: 0; transform: scale(1.015); transition: opacity 500ms ease, transform 7s ease; }
 .featured-hero.is-ready .featured-backdrop { opacity: 0.82; transform: scale(1.04); }
 .featured-scrim { position: absolute; inset: 0; z-index: -2; background: linear-gradient(90deg, rgba(7,9,11,.98) 4%, rgba(7,9,11,.82) 37%, rgba(7,9,11,.24) 70%), linear-gradient(0deg, var(--canvas) 0%, transparent 30%, rgba(0,0,0,.1) 100%); }
-.featured-content { width: min(100%, var(--content-width)); margin: 0 auto; padding: clamp(8rem, 14vw, 12rem) 1.5rem 6rem; }
+.featured-content { width: min(100%, var(--content-width)); margin: 0 auto; padding: clamp(5rem, 8vw, 7rem) 1.5rem 3rem; }
 .featured-content > * { max-width: 42rem; }
 .featured-kicker, .eyebrow { margin: 0 0 0.5rem; color: var(--amber); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
 .featured-kicker { display: flex; align-items: center; gap: 0.55rem; }
@@ -500,7 +500,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .btn-secondary { border-color: rgba(255,255,255,.26); background: rgba(13,15,18,.58); color: #fff; backdrop-filter: blur(9px); }
 .btn-secondary:hover { border-color: rgba(255,255,255,.46); background: rgba(25,28,32,.8); }
 
-.guest-home-cta { margin: -1.9rem 0 4rem; padding: 1rem 1.15rem; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; border-block: 1px solid var(--border); color: var(--ink-soft); }
+.guest-home-cta { margin: -1.5rem 0 2.5rem; padding: 0.75rem 1.15rem; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; border-block: 1px solid var(--border); color: var(--ink-soft); }
 .guest-home-cta p { margin: 0; }
 .guest-home-cta strong { color: var(--ink); }
 .text-link { flex: 0 0 auto; color: var(--amber); font-weight: 800; font-size: 0.82rem; }
@@ -641,6 +641,21 @@ body input::placeholder, body textarea::placeholder { color: var(--muted) !impor
 #movie-browse-search-form, #series-browse-search-form { max-width: 44rem; }
 .movie-filter-dropdown > button, .series-filter-dropdown > button, #my-list-sort-rating-btn { border-color: var(--border) !important; border-radius: 999px !important; background: var(--surface) !important; color: var(--ink-soft) !important; font-size: 0.8rem; }
 .movie-filter-dropdown > button:hover, .series-filter-dropdown > button:hover { border-color: var(--amber) !important; color: var(--ink) !important; }
+.budget-range-slider { position: relative; height: 1.75rem; touch-action: pan-y; }
+.budget-range-track, .budget-range-fill { position: absolute; top: 50%; height: 4px; transform: translateY(-50%); border-radius: 999px; pointer-events: none; }
+.budget-range-track { inset-inline: 0; background: var(--surface-hover); }
+.budget-range-fill { z-index: 1; background: var(--amber); }
+.budget-range-control { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; -webkit-appearance: none; background: transparent; pointer-events: none; }
+body input[type='range'].budget-range-control { min-height: 0; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+.budget-range-min { z-index: 2; }
+.budget-range-max { z-index: 3; }
+.budget-range-control::-webkit-slider-runnable-track { height: 4px; background: transparent; }
+.budget-range-control::-moz-range-track { height: 4px; background: transparent; }
+.budget-range-control::-webkit-slider-thumb { width: 18px; height: 18px; appearance: none; -webkit-appearance: none; border: 2px solid var(--canvas); border-radius: 50%; background: var(--amber); box-shadow: 0 1px 3px rgba(0,0,0,.4); cursor: grab; pointer-events: auto; }
+.budget-range-control::-moz-range-thumb { width: 14px; height: 14px; border: 2px solid var(--canvas); border-radius: 50%; background: var(--amber); box-shadow: 0 1px 3px rgba(0,0,0,.4); cursor: grab; pointer-events: auto; }
+.budget-range-control:active::-webkit-slider-thumb, .budget-range-control:active::-moz-range-thumb { cursor: grabbing; }
+.budget-range-control:focus-visible { outline: none; }
+.budget-range-control:focus-visible::-webkit-slider-thumb, .budget-range-control:focus-visible::-moz-range-thumb { outline: 3px solid color-mix(in srgb, var(--amber) 78%, white); outline-offset: 3px; }
 #movie-browse-grid, #series-browse-grid, #search-results-grid, #my-list-movie-grid { align-items: start; }
 #movie-browse-grid .movie-card, #series-browse-grid .movie-card { width: 100%; max-width: 12rem; }
 
@@ -770,9 +785,9 @@ body input::placeholder, body textarea::placeholder { color: var(--muted) !impor
     body .global-search input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     .global-search:focus-within { position: absolute; left: 0.75rem; right: 0.75rem; width: auto; z-index: 4; justify-content: flex-start; padding: 0 0.85rem; border-radius: 999px; }
     body .global-search:focus-within input { position: static; width: auto; height: auto; opacity: 1; pointer-events: auto; }
-    .featured-hero { min-height: 36rem; margin-bottom: 3rem; }
+    .featured-hero { min-height: 27rem; margin-bottom: 1.5rem; }
     .featured-scrim { background: linear-gradient(0deg, rgba(7,9,11,.98) 4%, rgba(7,9,11,.82) 48%, rgba(7,9,11,.16) 92%); }
-    .featured-content { padding-top: 13rem; padding-bottom: 4rem; }
+    .featured-content { padding-top: 8rem; padding-bottom: 2.5rem; }
     .featured-content h1 { font-size: clamp(2.45rem, 12vw, 3.5rem); }
     .featured-overview { -webkit-line-clamp: 2; }
     .featured-actions .btn { flex: 1 1 auto; }

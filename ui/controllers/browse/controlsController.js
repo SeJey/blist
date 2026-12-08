@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Wires browse page controls and filter-related custom events.
  */
 export function setupBrowseControls({
@@ -28,6 +28,8 @@ export function setupBrowseControls({
     movieKeywordsDropdown,
     movieRatingFilterBtn,
     movieRatingDropdown,
+    movieBudgetFilterBtn,
+    movieBudgetDropdown,
     movieBrowseSearchForm,
     movieBrowseSearchInput,
     movieBrowseGrid,
@@ -154,6 +156,7 @@ export function setupBrowseControls({
       movieGenreDropdown?.classList.toggle('hidden');
       movieKeywordsDropdown?.classList.add('hidden');
       movieRatingDropdown?.classList.add('hidden');
+      movieBudgetDropdown?.classList.add('hidden');
     });
   }
 
@@ -163,6 +166,7 @@ export function setupBrowseControls({
       movieKeywordsDropdown?.classList.toggle('hidden');
       movieGenreDropdown?.classList.add('hidden');
       movieRatingDropdown?.classList.add('hidden');
+      movieBudgetDropdown?.classList.add('hidden');
     });
   }
 
@@ -172,6 +176,18 @@ export function setupBrowseControls({
       movieRatingDropdown?.classList.toggle('hidden');
       movieGenreDropdown?.classList.add('hidden');
       movieKeywordsDropdown?.classList.add('hidden');
+      movieBudgetDropdown?.classList.add('hidden');
+    });
+  }
+
+  if (movieBudgetFilterBtn) {
+    movieBudgetFilterBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const shouldOpen = movieBudgetDropdown?.classList.contains('hidden');
+      movieGenreDropdown?.classList.add('hidden');
+      movieKeywordsDropdown?.classList.add('hidden');
+      movieRatingDropdown?.classList.add('hidden');
+      movieBudgetDropdown?.classList.toggle('hidden', !shouldOpen);
     });
   }
 
@@ -254,18 +270,28 @@ export function setupBrowseControls({
   }
 
   document.addEventListener('applyMovieFilter', async (e) => {
-    const { type, id, name } = e.detail;
+    const { type, id, name, min, max, mode } = e.detail;
     const current = getActiveMovieFilters().filter((f) => f.type !== 'search');
-    const existingIndex = current.findIndex((f) => f.type === type && f.id == id);
 
-    if (existingIndex >= 0) {
-      current.splice(existingIndex, 1);
+    if (type === 'budget') {
+      const budgetIndex = current.findIndex((filter) => filter.type === 'budget');
+      const budgetFilter = { type, id, name, min: Number(min), max: Number(max), mode };
+      if (budgetIndex >= 0) {
+        current[budgetIndex] = budgetFilter;
+      } else {
+        current.push(budgetFilter);
+      }
     } else {
-      current.push({ type, id, name });
+      const existingIndex = current.findIndex((f) => f.type === type && f.id == id);
+      if (existingIndex >= 0) {
+        current.splice(existingIndex, 1);
+      } else {
+        current.push({ type, id, name });
+      }
     }
 
     setActiveMovieFilters(current);
-    await populateMovieDropdowns(current, movieGenreDropdown, movieKeywordsDropdown, movieRatingDropdown);
+    await populateMovieDropdowns(current, movieGenreDropdown, movieKeywordsDropdown, movieRatingDropdown, movieBudgetDropdown);
     renderMovieFilterBadges(current, movieFilterBadges, movieActiveFilters);
     await loadMovieBrowseResults(current, getPageElements());
   });

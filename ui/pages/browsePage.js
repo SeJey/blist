@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Browse Pages Logic
  * Handles loading and filtering for both movies and TV series browsing
  */
@@ -13,9 +13,46 @@ import {
   filterSeriesByNetworks,
   getExpandedMovieFilters,
   getExpandedSeriesFilters,
-  renderSeriesTagChips
+  renderSeriesTagChips,
+  MAX_MOVIE_BUDGET
 } from '../components/filters.js';
 import { renderMediaLoading, renderMediaMessage, renderMovieGrid, showNotification } from '../ui.js';
+
+const movieBudgetCache = new Map();
+
+async function fetchMovieBudget(movieId) {
+  if (!movieBudgetCache.has(movieId)) {
+    const request = fetchTMDb(`/movie/${encodeURIComponent(movieId)}`).then(details => {
+      if (typeof details.budget !== 'number' || !Number.isFinite(details.budget)) {
+        throw new Error(`TMDb returned an invalid budget for movie ${movieId}.`);
+      }
+      return details.budget;
+    }).catch(error => {
+      movieBudgetCache.delete(movieId);
+      throw error;
+    });
+    movieBudgetCache.set(movieId, request);
+  }
+  return movieBudgetCache.get(movieId);
+}
+
+export async function filterMoviesByBudget(movies, budget, getBudget = fetchMovieBudget) {
+  if (!budget || (
+    budget.mode === 'range'
+    && Number(budget.min) <= 0
+    && Number(budget.max) >= MAX_MOVIE_BUDGET
+  )) {
+    return movies;
+  }
+
+  const budgets = await Promise.all(movies.map(movie => getBudget(movie.id)));
+  return movies.filter((movie, index) => {
+    const amount = budgets[index];
+    if (budget.mode === 'unreported-only') return amount === 0;
+    if (budget.mode === 'exclude-unreported' && amount === 0) return false;
+    return amount >= Number(budget.min) && amount <= Number(budget.max);
+  });
+}
 
 function normalizeTmdbCountry(value) {
   const code = String(value || '').toLowerCase();
@@ -30,10 +67,10 @@ function normalizeTmdbLanguage(value) {
 }
 
 export async function loadBrowseMoviesPage(activeMovieFilters, elements) {
-  const { movieGenreDropdown, movieKeywordsDropdown, movieRatingDropdown } = elements;
+  const { movieGenreDropdown, movieKeywordsDropdown, movieRatingDropdown, movieBudgetDropdown } = elements;
   
   // Populate dropdown options
-  await populateMovieDropdowns(activeMovieFilters, movieGenreDropdown, movieKeywordsDropdown, movieRatingDropdown);
+  await populateMovieDropdowns(activeMovieFilters, movieGenreDropdown, movieKeywordsDropdown, movieRatingDropdown, movieBudgetDropdown);
   await loadMovieBrowseResults(activeMovieFilters, elements);
 }
 
@@ -83,11 +120,13 @@ export async function loadMovieBrowseResults(activeMovieFilters, elements) {
     }
     
     const movies = (data.results || []).map(movie => normalizeMediaItem(movie, 'movie'));
+    const budget = expandedMovieFilters.find(filter => filter.type === 'budget');
+    const filteredMovies = await filterMoviesByBudget(movies, budget);
     
-    if (movies.length === 0) {
+    if (filteredMovies.length === 0) {
       renderMediaMessage(movieBrowseGrid, 'No films found', 'Try removing a filter or searching for a different title.');
     } else {
-      renderMovieGrid(movieBrowseGrid, movies, { clickAction: 'page', backPage: 'browse-movies' });
+      renderMovieGrid(movieBrowseGrid, filteredMovies, { clickAction: 'page', backPage: 'browse-movies' });
     }
   } catch (error) {
     console.error('Error loading movie browse results:', error);

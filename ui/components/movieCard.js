@@ -121,8 +121,9 @@ export function renderMovieListItem(movie, userMovieData = {}) {
         <div class="movie-list-item group flex items-center gap-4 p-3 rounded-lg hover:bg-gray-800 transition-colors border-b border-gray-700 last:border-b-0" data-movie-id="${escapeAttribute(dbId)}">
             <img src="${escapeAttribute(posterPath)}" alt="${escapeAttribute(title)}" class="movie-list-poster w-16 h-24 object-cover rounded-md flex-shrink-0 cursor-pointer" data-movie-id="${escapeAttribute(dbId)}">
             <div class="flex-grow min-w-0">
-                <a href="#" class="movie-list-title block text-sm font-semibold text-white hover:text-sky-300 transition-colors truncate" data-movie-id="${escapeAttribute(dbId)}">${escapeHtml(title)}</a>
+                <a href="#" class="movie-list-title block text-sm font-semibold text-white hover:text-sky-300 transition-colors" data-movie-id="${escapeAttribute(dbId)}">${escapeHtml(title)}</a>
                 <p class="text-xs text-gray-400">${escapeHtml(typeLabel)}</p>
+                ${progressHtml ? `<p class="movie-list-progress mt-2 text-xs text-gray-400">Progress: ${escapeHtml(progressDisplay)}</p>` : ''}
             </div>
             <div class="flex items-center gap-8 flex-shrink-0 text-right">
                 ${userRating ? `<div class="text-right"><p class="text-lg font-bold text-yellow-400">${escapeHtml(userRating)}</p></div>` : '<div></div>'}

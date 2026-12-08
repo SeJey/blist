@@ -1,4 +1,4 @@
-import './config.js';
+﻿import './config.js';
 import { loadSettings, saveSettings, applyTheme, settings } from './settings.js';
 import { setupAuthStateListener } from './auth.js';
 import { fetchTMDb } from './api/tmdb.js';
@@ -72,6 +72,7 @@ import { setupActorInteractionHandlers } from './ui/controllers/actor/interactio
 import { setupBrowseFilterOutsideClickHandler } from './ui/controllers/browse/filterOutsideClickController.js';
 import { setupCustomNavigateHandler } from './ui/controllers/navigation/customNavigateController.js';
 import { setupTopNavAndBrowseHandlers } from './ui/controllers/navigation/topNavController.js';
+import { loadDiscoverPage, setupDiscoverControls } from './ui/pages/discoverPage.js';
 import { setupPlaylistModalHandlers } from './ui/controllers/playlists/modalController.js';
 import { setupActivityTabBindings } from './ui/controllers/activity/tabBindingsController.js';
 import { setupSearchFormHandlers } from './ui/controllers/search/formController.js';
@@ -330,6 +331,7 @@ setupPlaylistModalHandlers({
 setupTopNavAndBrowseHandlers({
   elements: {
     navHome: elements.nav.home,
+    navDiscover: document.getElementById('nav-discover'),
     navMyList: elements.nav.myList,
     navForum: elements.nav.forum,
     browseDropdown: elements.browseMenu.dropdown,
@@ -342,6 +344,7 @@ setupTopNavAndBrowseHandlers({
     switchPage('home');
     homeController.updateHomePageView();
   },
+  onDiscoverClick: () => { switchPage('discover'); void loadDiscoverPage({ ...getPageElements(), userMovieList: state.userMovieList }); },
   onMyListClick: () => {
     switchPage('my-list');
     loadMyListPage(
@@ -374,6 +377,11 @@ setupTopNavAndBrowseHandlers({
   onBrowseDirectorsClick: () => {
     showNotification('Director browsing coming soon!', true);
   }
+});
+
+setupDiscoverControls({
+  getPageElements,
+  getUserMovieList: () => state.userMovieList
 });
 
 setupActivityTabBindings({
@@ -418,6 +426,8 @@ setupBrowseControls({
     movieKeywordsDropdown: elements.browseMovies.keywordsDropdown,
     movieRatingFilterBtn: elements.browseMovies.ratingFilterBtn,
     movieRatingDropdown: elements.browseMovies.ratingDropdown,
+    movieBudgetFilterBtn: elements.browseMovies.budgetFilterBtn,
+    movieBudgetDropdown: elements.browseMovies.budgetDropdown,
     movieBrowseSearchForm: elements.browseMovies.searchForm,
     movieBrowseSearchInput: elements.browseMovies.searchInput,
     movieBrowseGrid: elements.browseMovies.grid,
@@ -462,6 +472,7 @@ setupBrowseFilterOutsideClickHandler({
   movieGenreDropdown: elements.browseMovies.genreDropdown,
   movieKeywordsDropdown: elements.browseMovies.keywordsDropdown,
   movieRatingDropdown: elements.browseMovies.ratingDropdown,
+  movieBudgetDropdown: elements.browseMovies.budgetDropdown,
   seriesGenreDropdown: elements.browseSeries.genreDropdown,
   seriesStatusDropdown: elements.browseSeries.statusDropdown
 });

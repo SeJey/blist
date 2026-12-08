@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -30,6 +30,7 @@
 
                     <div id="primary-navigation" class="primary-navigation">
                         <a href="#" id="nav-home" class="nav-link active">Home</a>
+                        <a href="#" id="nav-discover" class="nav-link">Discover</a>
                         <a href="#" id="browse-menu-movies" class="nav-link">Films</a>
                         <a href="#" id="browse-menu-series" class="nav-link">Series</a>
                         <a href="#" id="nav-my-list" class="nav-link hidden">My List</a>
@@ -195,6 +196,26 @@
             <!-- Movie detail page -->
             <div id="movie-page" class="hidden max-w-5xl mx-auto bg-gray-800 rounded-lg shadow-xl overflow-hidden relative flex flex-col md:flex-row"></div>
 
+            <!-- Discover Page -->
+    <div id="discover-page" class="hidden page-shell">
+        <div class="container mx-auto px-4 py-8">
+            <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+                <div><p class="text-sky-300 uppercase tracking-widest text-xs mb-2">Your movie universe</p><h1 class="text-3xl font-bold text-white">Discover</h1></div>
+                <div class="flex gap-2"><button id="discover-films-tab" type="button" class="px-4 py-2 rounded bg-sky-600 text-white">Films</button><button id="discover-series-tab" type="button" class="px-4 py-2 rounded bg-gray-800 text-white">Series</button></div>
+            </div>
+            <section class="bg-gray-900 border border-gray-800 rounded-xl p-4 mb-8"><div class="flex flex-wrap gap-3 items-end">
+                <label class="text-sm text-gray-300">Explore<select id="discover-sort" class="block mt-1 bg-gray-800 text-white rounded px-3 py-2"><option value="popular-week">Popular this week</option><option value="popular-month">Popular this month</option><option value="newest">Newest</option><option value="highest-rated">Highest rated</option><option value="upcoming">Upcoming</option></select></label>
+                <label class="text-sm text-gray-300">Genre<select id="discover-genre" class="block mt-1 bg-gray-800 text-white rounded px-3 py-2"><option value="">All genres</option></select></label>
+                <label class="text-sm text-gray-300">Minimum rating<select id="discover-rating" class="block mt-1 bg-gray-800 text-white rounded px-3 py-2"><option value="0">Any</option><option value="5">5+</option><option value="6">6+</option><option value="7">7+</option><option value="8">8+</option></select></label>
+                <label class="text-sm text-gray-300">Release year<input id="discover-year" type="number" min="1900" max="2100" placeholder="Any" class="block mt-1 w-28 bg-gray-800 text-white rounded px-3 py-2"></label>
+                <label class="text-sm text-gray-300">Runtime<select id="discover-runtime" class="block mt-1 bg-gray-800 text-white rounded px-3 py-2"><option value="">Any</option><option value="short">Under 90 min</option><option value="medium">90–150 min</option><option value="long">Over 150 min</option></select></label>
+                <label class="text-sm text-gray-300">Language<input id="discover-language" maxlength="2" placeholder="Any" class="block mt-1 w-24 bg-gray-800 text-white rounded px-3 py-2"></label>
+                <label class="flex items-center gap-2 text-sm text-gray-200 pb-2"><input id="discover-hide-listed" type="checkbox" class="accent-sky-500">Hide shows from my list</label><button id="discover-apply" type="button" class="px-4 py-2 rounded bg-sky-600 text-white">Apply</button>
+            </div></section>
+            <div id="discover-sections" class="space-y-10"></div>
+        </div>
+    </div>
+
             <!-- Browse Movies Page -->
             <div id="browse-movies-page" class="hidden">
                 <p class="eyebrow">Explore the catalogue</p>
@@ -242,6 +263,11 @@
                         <div id="movie-rating-dropdown" class="hidden absolute top-full left-0 mt-2 w-48 bg-gray-800 border border-gray-700 rounded-lg shadow-lg z-50">
                             <!-- Rating options will be rendered here -->
                         </div>
+                    </div>
+
+                    <div class="relative movie-filter-dropdown">
+                        <button id="movie-budget-filter-btn" class="px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg hover:border-red-500 transition-colors flex items-center gap-2 text-white font-medium">Budget</button>
+                        <div id="movie-budget-dropdown" class="hidden absolute top-full left-0 mt-2 bg-gray-800 border border-gray-700 rounded-lg shadow-lg z-50"></div>
                     </div>
 
                 </div>
